@@ -1,7 +1,7 @@
 // Module 2 — Responsive product grid with skeleton loading and empty state.
 import ProductCard from './ProductCard.jsx';
 
-export default function ProductList({ products, loading, wishlist, onAdd, onWish, onQuickView, onReset, searching }) {
+export default function ProductList({ products, loading, wishlist, cart, onAdd, onCartQty, onWish, onQuickView, onReset, searching }) {
   if (loading) {
     return (
       <div className="grid">
@@ -23,7 +23,16 @@ export default function ProductList({ products, loading, wishlist, onAdd, onWish
   return (
     <div className="grid">
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} wished={wishlist.includes(p.id)} onAdd={onAdd} onWish={onWish} onQuickView={onQuickView} />
+        <ProductCard
+          key={p.id}
+          product={p}
+          cart={cart}
+          wished={wishlist.includes(p.id)}
+          onAdd={onAdd}
+          onCartQty={onCartQty}
+          onWish={onWish}
+          onQuickView={onQuickView}
+        />
       ))}
     </div>
   );

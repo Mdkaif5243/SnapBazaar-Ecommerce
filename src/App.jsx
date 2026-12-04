@@ -2,13 +2,15 @@
 import { useState, useEffect } from 'react';
 import { MessageSquare } from 'lucide-react';
 import fallbackProducts from './data/fallbackProducts.js';
-import { useLocalStorage } from './utils.js';
+import { calcTotals, useLocalStorage } from './utils.js';
 import { Navbar, Hero, TrustBar } from './components/Navbar.jsx';
 import CategoryFilter from './components/CategoryFilter.jsx';
 import ProductList from './components/ProductList.jsx';
 import ProductModal from './components/ProductModal.jsx';
 import CartDrawer from './components/CartDrawer.jsx';
 import CheckoutForm from './components/CheckoutForm.jsx';
+import OrderReceiptModal from './components/OrderReceiptModal.jsx';
+import OrdersModal from './components/OrdersModal.jsx';
 import FeedbackModal from './components/FeedbackModal.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
 import Toast from './components/Toast.jsx';
@@ -30,6 +32,14 @@ const productCategories = [
   'sunglasses',
 ];
 
+const generateOrderId = (orders) => {
+  let id;
+  do {
+    id = `#SB-${Math.floor(100000 + Math.random() * 900000)}`;
+  } while (orders.some((order) => order.id === id));
+  return id;
+};
+
 export default function App() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,6 +48,8 @@ export default function App() {
   const [sort, setSort] = useState('featured');
   const [cart, setCart] = useLocalStorage('sb_cart', []);
   const [wishlist, setWishlist] = useLocalStorage('sb_wishlist', []);
+  const [viewCounts, setViewCounts] = useLocalStorage('sb_view_counts', {});
+  const [orders, setOrders] = useLocalStorage('snapbazaar_orders', []);
   const [discountPct, setDiscountPct] = useState(0);
   const [toasts, setToasts] = useState([]);
   const [quickView, setQuickView] = useState(null);
@@ -45,6 +57,8 @@ export default function App() {
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [pendingWishlistAction, setPendingWishlistAction] = useState(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [receiptOrder, setReceiptOrder] = useState(null);
+  const [ordersOpen, setOrdersOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   useEffect(() => {
@@ -83,6 +97,16 @@ export default function App() {
   };
   const changeQty = (id, delta) =>
     setCart((items) => items.map((i) => (i.id === id ? { ...i, qty: Math.max(1, Math.min(i.qty + delta, i.stock || 99)) } : i)));
+  const adjustCartQty = (id, delta) =>
+    setCart((items) => items.flatMap((item) => {
+      if (item.id !== id) return [item];
+      const qty = item.qty + delta;
+      return qty > 0 ? [{ ...item, qty: Math.min(qty, item.stock || 99) }] : [];
+    }));
+  const openProductModal = (product) => {
+    setViewCounts((counts) => ({ ...counts, [product.id]: (counts[product.id] || 0) + 1 }));
+    setQuickView(product);
+  };
   const removeFromCart = (id) => { setCart((items) => items.filter((i) => i.id !== id)); toast('Item removed from cart', 'info'); };
   const toggleWishlist = (product) => {
     if (wishlist.includes(product.id)) {
@@ -120,11 +144,34 @@ export default function App() {
     if (value.trim()) setCategory('All');
   };
   const cartCount = cart.reduce((n, i) => n + i.qty, 0);
+  const placeOrder = (customer) => {
+    const order = {
+      id: generateOrderId(orders),
+      date: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      status: 'Order Confirmed',
+      customer: {
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone,
+        address: [customer.street, customer.city, customer.state, customer.pin].filter(Boolean).join(', '),
+      },
+      paymentMethod: customer.payment,
+      items: cart.map(({ id, title, price, qty }) => ({ id, title, price, qty })),
+      totals: calcTotals(cart, discountPct),
+    };
+    setOrders((savedOrders) => [order, ...savedOrders]);
+    setCart([]);
+    setDiscountPct(0);
+    setCheckoutOpen(false);
+    setReceiptOrder(order);
+    toast('Order placed successfully');
+  };
 
   return (
     <>
       <Navbar query={query} onQuery={searchProducts} wishlistCount={wishlist.length} cartCount={cartCount}
         wishlistActive={wishlistOnly} onWishlist={() => setWishlistOnly((showing) => !showing)}
+        orderCount={orders.length} onOrders={() => setOrdersOpen(true)}
         onCart={() => setCartOpen(true)} />
       <Hero />
       <TrustBar />
@@ -153,12 +200,23 @@ export default function App() {
           </div>
         ) : (
           <ProductList products={wishlistOnly ? wishlistProducts : visible} loading={loading} wishlist={wishlist}
-            onAdd={addToCart} onWish={toggleWishlist} onQuickView={setQuickView} onReset={resetFilters}
+            cart={cart} onAdd={addToCart} onCartQty={adjustCartQty}
+            onWish={toggleWishlist} onQuickView={openProductModal} onReset={resetFilters}
             searching={Boolean(searchTerm)} />
         )}
       </main>
       <Footer onToast={toast} />
-      {quickView && <ProductModal product={quickView} onClose={() => setQuickView(null)} onAdd={addToCart} onToast={toast} />}
+      {quickView && (
+        <ProductModal
+          product={quickView}
+          cart={cart}
+          viewCount={viewCounts[quickView.id] || 0}
+          onClose={() => setQuickView(null)}
+          onAdd={addToCart}
+          onCartQty={adjustCartQty}
+          onToast={toast}
+        />
+      )}
       <CartDrawer open={cartOpen} cart={cart} discountPct={discountPct} onDiscount={setDiscountPct} onClose={() => setCartOpen(false)}
         onQty={changeQty} onRemove={removeFromCart}
         onClearCart={() => { setCart([]); setDiscountPct(0); }}
@@ -175,7 +233,9 @@ export default function App() {
         />
       )}
       {checkoutOpen && <CheckoutForm cart={cart} discountPct={discountPct} onClose={() => setCheckoutOpen(false)}
-        onPlaced={() => { setCart([]); setDiscountPct(0); toast('Order placed successfully'); }} />}
+        onPlaced={placeOrder} />}
+      {receiptOrder && <OrderReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />}
+      {ordersOpen && <OrdersModal orders={orders} onClose={() => setOrdersOpen(false)} />}
       <button className="feedback-fab" onClick={() => setFeedbackOpen(true)}><MessageSquare size={16} /> Feedback</button>
       {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} onToast={toast} />}
       <Toast toasts={toasts} />

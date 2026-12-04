@@ -15,7 +15,7 @@ export function Stars({ value, onChange }) {
   );
 }
 
-export default function ProductModal({ product, onClose, onAdd, onToast }) {
+export default function ProductModal({ product, cart, viewCount, onClose, onAdd, onCartQty, onToast }) {
   const [qty, setQty] = useState(1);
   const [allReviews, setAllReviews] = useLocalStorage('sb_reviews', {});
   const [rating, setRating] = useState(0);
@@ -23,6 +23,7 @@ export default function ProductModal({ product, onClose, onAdd, onToast }) {
   const [error, setError] = useState('');
   const reviews = allReviews[product.id] || [];
   const inStock = product.stock > 0;
+  const cartItem = cart.find((item) => item.id === product.id);
 
   const submitReview = (e) => {
     e.preventDefault();
@@ -43,17 +44,32 @@ export default function ProductModal({ product, onClose, onAdd, onToast }) {
           <div>
             <span className="cat-badge static">{product.category.replace(/-/g, ' ')}</span>
             <h2>{product.title}</h2>
-            <div className="rating"><Star size={14} fill="#141517" /> {product.rating.toFixed(1)}</div>
+            <div className="rating">
+              <Star size={14} fill="#141517" /> {product.rating.toFixed(1)}
+              <span className="view-count">Viewed {viewCount} times</span>
+            </div>
             <div className="price big">{inr(product.price)}</div>
             <p className="muted">{product.description}</p>
             <p className={inStock ? 'stock ok' : 'stock out'}>{inStock ? `In stock (${product.stock} left)` : 'Out of stock'}</p>
             <div className="qty-row">
-              <div className="qty">
-                <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease"><Minus size={14} /></button>
-                <span>{qty}</span>
-                <button onClick={() => setQty((q) => Math.min(product.stock, q + 1))} aria-label="Increase"><Plus size={14} /></button>
-              </div>
-              <button className="btn btn-dark" disabled={!inStock} onClick={() => { onAdd(product, qty); onClose(); }}>Add to Cart <span className="arrow"><ArrowUpRight size={14} /></span></button>
+              {cartItem ? (
+                <div className="cart-stepper" aria-label={`${cartItem.qty} in cart`}>
+                  <button onClick={() => onCartQty(product.id, -1)} aria-label={`Decrease ${product.title} quantity`}><Minus size={14} /></button>
+                  <span>{cartItem.qty}</span>
+                  <button onClick={() => onCartQty(product.id, 1)} aria-label={`Increase ${product.title} quantity`} disabled={cartItem.qty >= (product.stock || 99)}><Plus size={14} /></button>
+                </div>
+              ) : (
+                <>
+                  <div className="qty">
+                    <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease"><Minus size={14} /></button>
+                    <span>{qty}</span>
+                    <button onClick={() => setQty((q) => Math.min(product.stock, q + 1))} aria-label="Increase"><Plus size={14} /></button>
+                  </div>
+                  <button className="btn btn-dark" disabled={!inStock} onClick={() => { onAdd(product, qty); setQty(1); }}>
+                    Add to Cart <span className="arrow"><ArrowUpRight size={14} /></span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

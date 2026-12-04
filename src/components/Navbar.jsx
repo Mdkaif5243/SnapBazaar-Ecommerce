@@ -1,11 +1,11 @@
 // Module 4 — Layout: sticky navbar with search, wishlist and cart badges, plus hero banner and trust bar.
-import { Search, X, Heart, ShoppingBag, Truck, RotateCcw, BadgeCheck, Headphones, ArrowUpRight } from 'lucide-react';
+import { Search, X, Heart, ShoppingBag, Package, Truck, RotateCcw, BadgeCheck, Headphones, ArrowUpRight } from 'lucide-react';
 
 export function Logo({ dark }) {
   return <span className="logo"><span style={{ color: dark ? '#FFFFFF' : '#141517' }}>Snap</span><span className="logo-lime">Bazaar</span></span>;
 }
 
-export function Navbar({ query, onQuery, wishlistCount, cartCount, wishlistActive, onWishlist, onCart }) {
+export function Navbar({ query, onQuery, wishlistCount, cartCount, orderCount, wishlistActive, onWishlist, onOrders, onCart }) {
   return (
     <header className="navbar">
       <div className="container nav-inner">
@@ -18,6 +18,9 @@ export function Navbar({ query, onQuery, wishlistCount, cartCount, wishlistActiv
         <div className="nav-actions">
           <button className="icon-btn big" onClick={onWishlist} aria-label="Toggle wishlist view" aria-pressed={wishlistActive}>
             <Heart size={22} />{wishlistCount > 0 && <span className="badge">{wishlistCount}</span>}
+          </button>
+          <button className="icon-btn big" onClick={onOrders} aria-label="Orders" title="Orders">
+            <Package size={22} />{orderCount > 0 && <span className="badge">{orderCount}</span>}
           </button>
           <button className="icon-btn big" onClick={onCart} aria-label="Open cart"><ShoppingBag size={22} />{cartCount > 0 && <span className="badge">{cartCount}</span>}</button>
         </div>

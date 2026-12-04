@@ -1,6 +1,6 @@
 // Module 1 — Checkout form with Indian address validation and order confirmation.
 import { useState } from 'react';
-import { X, CheckCircle2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { inr, calcTotals } from '../utils.js';
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
@@ -20,7 +20,6 @@ const empty = { name: '', email: '', phone: '', street: '', city: '', state: '',
 export default function CheckoutForm({ cart, discountPct, onClose, onPlaced }) {
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState({});
-  const [order, setOrder] = useState(null);
   const { total } = calcTotals(cart, discountPct);
 
   const change = (e) => setValues({ ...values, [e.target.name]: e.target.value });
@@ -32,12 +31,7 @@ export default function CheckoutForm({ cart, discountPct, onClose, onPlaced }) {
     Object.keys(rules).forEach((k) => { found[k] = rules[k](values[k]); });
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
-    const delivery = new Date(); delivery.setDate(delivery.getDate() + 5);
-    setOrder({
-      id: `SB-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      date: delivery.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }),
-    });
-    onPlaced();
+    onPlaced(values);
   };
 
   const field = (name, label, props = {}) => (
@@ -47,21 +41,6 @@ export default function CheckoutForm({ cart, discountPct, onClose, onPlaced }) {
       {errors[name] && <small className="err">{errors[name]}</small>}
     </label>
   );
-
-  if (order) {
-    return (
-      <div className="overlay">
-        <div className="modal center">
-          <CheckCircle2 size={56} color="#141517" fill="#C8E83A" />
-          <h2>Order confirmed</h2>
-          <p className="muted">Thanks, {values.name.split(' ')[0]}. A confirmation is on its way to {values.email}.</p>
-          <p><strong>Order ID:</strong> {order.id}</p>
-          <p><strong>Estimated delivery:</strong> {order.date}</p>
-          <button className="btn btn-dark" onClick={onClose}>Continue shopping</button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="overlay" onClick={onClose}>
