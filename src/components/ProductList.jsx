@@ -6,7 +6,18 @@ export default function ProductList({ products, loading, wishlist, cart, onAdd, 
     return (
       <div className="grid">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="card skeleton-card"><div className="skeleton img" /><div className="skeleton line" /><div className="skeleton line short" /></div>
+          <div key={i} className="card skeleton-card">
+            <div className="skeleton img" />
+            <div className="skeleton-body">
+              <div className="skeleton line" />
+              <div className="skeleton line short" />
+              <div className="skeleton price" />
+              <div className="skeleton-actions">
+                <div className="skeleton pill" />
+                <div className="skeleton pill" />
+              </div>
+            </div>
+          </div>
         ))}
       </div>
     );

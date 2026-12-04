@@ -14,9 +14,24 @@ export default function CartDrawer({ open, cart, discountPct, onDiscount, onClos
 
   const applyPromo = () => {
     if (code.trim().toUpperCase() === 'SNAP10') {
-      onDiscount(10); setPromoMsg({ ok: true, text: 'SNAP10 applied: 10% off' }); onToast('Coupon SNAP10 applied');
+      onDiscount(10);
+      setPromoMsg({ ok: true, text: 'SNAP10 applied: 10% off' });
+      if (discountPct !== 10) onToast('Coupon SNAP10 applied');
     } else {
       onDiscount(0); setPromoMsg({ ok: false, text: 'Invalid promo code' });
+    }
+  };
+
+  const updatePromoCode = (value) => {
+    const wasApplied = code.trim().toUpperCase() === 'SNAP10';
+    setCode(value);
+    if (value.trim().toUpperCase() === 'SNAP10') {
+      onDiscount(10);
+      setPromoMsg({ ok: true, text: 'SNAP10 applied: 10% off' });
+      if (!wasApplied && discountPct !== 10) onToast('Coupon SNAP10 applied');
+    } else {
+      onDiscount(0);
+      setPromoMsg(null);
     }
   };
 
@@ -66,7 +81,7 @@ export default function CartDrawer({ open, cart, discountPct, onDiscount, onClos
             </div>
             <div className="drawer-foot">
               <div className="promo">
-                <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Promo code" aria-label="Promo code" />
+                <input value={code} onChange={(e) => updatePromoCode(e.target.value)} placeholder="Enter SNAP10" aria-label="Promo code" />
                 <button className="btn btn-ghost small" onClick={applyPromo}>Apply</button>
               </div>
               {promoMsg && <p className={promoMsg.ok ? 'ok-text' : 'err'}>{promoMsg.text}</p>}

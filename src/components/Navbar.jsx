@@ -1,4 +1,5 @@
 // Module 4 — Layout: sticky navbar with search, wishlist and cart badges, plus hero banner and trust bar.
+import { useEffect, useRef, useState } from 'react';
 import { Search, X, Heart, ShoppingBag, Package, Truck, RotateCcw, BadgeCheck, Headphones, ArrowUpRight } from 'lucide-react';
 
 export function Logo({ dark }) {
@@ -17,30 +18,60 @@ export function Navbar({ query, onQuery, wishlistCount, cartCount, orderCount, w
         </div>
         <div className="nav-actions">
           <button className="icon-btn big" onClick={onWishlist} aria-label="Toggle wishlist view" aria-pressed={wishlistActive}>
-            <Heart size={22} />{wishlistCount > 0 && <span className="badge">{wishlistCount}</span>}
+            <Heart size={22} />{wishlistCount > 0 && <span className="badge" key={wishlistCount}>{wishlistCount}</span>}
           </button>
           <button className="icon-btn big" onClick={onOrders} aria-label="Orders" title="Orders">
-            <Package size={22} />{orderCount > 0 && <span className="badge">{orderCount}</span>}
+            <Package size={22} />{orderCount > 0 && <span className="badge" key={orderCount}>{orderCount}</span>}
           </button>
-          <button className="icon-btn big" onClick={onCart} aria-label="Open cart"><ShoppingBag size={22} />{cartCount > 0 && <span className="badge">{cartCount}</span>}</button>
+          <button className="icon-btn big" onClick={onCart} aria-label="Open cart">
+            <ShoppingBag size={22} />{cartCount > 0 && <span className="badge" key={cartCount}>{cartCount}</span>}
+          </button>
         </div>
       </div>
     </header>
   );
 }
 
-export function Hero() {
+export function Hero({ onToast }) {
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef(null);
+
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+
+  const copyPromoCode = async () => {
+    try {
+      await navigator.clipboard.writeText('SNAP10');
+      setCopied(true);
+      window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
+      onToast('Promo code SNAP10 copied to clipboard', 'info');
+    } catch {
+      onToast('Could not copy promo code. Please copy SNAP10 manually.', 'error');
+    }
+  };
+
   return (
     <section className="hero container" id="top">
       <div className="hero-inner">
         <div className="hero-copy">
           <h1>Gear that moves<br />as fast as you.</h1>
           <p>Electronics, footwear, fashion and accessories — free delivery on orders above ₹2,000.</p>
-          <a href="#shop" className="btn btn-lime">Shop the drop <span className="arrow dark"><ArrowUpRight size={14} /></span></a>
+          <a
+            href="#shop"
+            className="btn btn-lime"
+            onClick={(event) => {
+              event.preventDefault();
+              document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
+            Shop the drop <span className="arrow dark"><ArrowUpRight size={14} /></span>
+          </a>
         </div>
         <aside className="hero-promo" aria-label="Special offer">
           <p className="hero-promo-deal">FLAT 10% OFF</p>
-          <p className="hero-promo-code">Use Code: <strong>SNAP10</strong></p>
+          <button className={`hero-promo-code ${copied ? 'copied' : ''}`} onClick={copyPromoCode}>
+            {copied ? 'COPIED ✓' : <>Use Code: <strong>SNAP10</strong></>}
+          </button>
           <p className="hero-promo-delivery">Free Express Delivery above ₹2,000</p>
         </aside>
       </div>

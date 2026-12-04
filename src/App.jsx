@@ -60,6 +60,7 @@ export default function App() {
   const [receiptOrder, setReceiptOrder] = useState(null);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,6 +80,13 @@ export default function App() {
       })
       .finally(() => active && setLoading(false));
     return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const updateScrollButton = () => setShowBackToTop(window.scrollY > 350);
+    window.addEventListener('scroll', updateScrollButton, { passive: true });
+    updateScrollButton();
+    return () => window.removeEventListener('scroll', updateScrollButton);
   }, []);
 
   const toast = (message, type = 'success') => {
@@ -173,7 +181,7 @@ export default function App() {
         wishlistActive={wishlistOnly} onWishlist={() => setWishlistOnly((showing) => !showing)}
         orderCount={orders.length} onOrders={() => setOrdersOpen(true)}
         onCart={() => setCartOpen(true)} />
-      <Hero />
+      <Hero onToast={toast} />
       <TrustBar />
       <main className="container" id="shop">
         {wishlistOnly ? (
@@ -237,6 +245,15 @@ export default function App() {
       {receiptOrder && <OrderReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />}
       {ordersOpen && <OrdersModal orders={orders} onClose={() => setOrdersOpen(false)} />}
       <button className="feedback-fab" onClick={() => setFeedbackOpen(true)}><MessageSquare size={16} /> Feedback</button>
+      <button
+        className={`back-to-top ${showBackToTop ? 'visible' : ''}`}
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label="Back to top"
+        aria-hidden={!showBackToTop}
+        tabIndex={showBackToTop ? 0 : -1}
+      >
+        ↑
+      </button>
       {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} onToast={toast} />}
       <Toast toasts={toasts} />
     </>
